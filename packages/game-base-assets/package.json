@@ -1,0 +1,15 @@
+{
+  "name": "@ekd5/game-base-assets",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": ["data", "manifest.json", "classification.json", "README.md"],
+  "exports": {
+    "./manifest.json": "./manifest.json",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build:assets": "node scripts/build.mjs",
+    "pack:assets": "pnpm pack --pack-destination ../../../../site-workbench/local-data/game-base-assets-package"
+  }
+}

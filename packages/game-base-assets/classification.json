@@ -1,0 +1,60 @@
+{
+  "scope": "Bounded to the pinned ekd5-2010 MOD export snapshot 8a0b2e6755cbec7f59b6f23cba441616a79cbfb518b563f29d2c032957b59898 (T-020 export 0.2.12). This is not evidence of cross-series semantics or compatibility.",
+  "licenseStatus": "NOT_REVIEWED_LOCAL_ONLY; do not publish or distribute without separate license review.",
+  "items": [
+    {
+      "t020Path": "images/units/Unit_mov/entry-0000/frame-000.png",
+      "use": "generic soldier appearance sample",
+      "evidenceStatus": "CONFIRMED",
+      "evidence": {
+        "sourcePath": "遊戲檔/ekd5-2010/新三国曹操传.exe",
+        "sourceSha256": "91ae20148d8a42723acd55b5b3d15f3fbbcce187ab17d11f6343c49c94810424",
+        "offsetSpace": "file",
+        "offset": 23900,
+        "length": 4,
+        "hex": "c645c700",
+        "type": "x86 MOV imm8 into class-indexed local table",
+        "endianness": "U8; N/A",
+        "decodedValue": 0,
+        "sample": "T-020 class-3 fallback maps visual base 0 to Unit_mov entries 0, 1, 2. This file is entry 0 frame 0 only; it is not a complete animation or final entity-specific render.",
+        "limitation": "The fallback applies only when the entity-specific override returns 255; formal playback eligibility is false."
+      }
+    },
+    {
+      "t020Path": "images/terrains/terrain-00-map-00.png",
+      "use": "terrainId 0 平原 sample image",
+      "evidenceStatus": "CONFIRMED",
+      "evidence": {
+        "sourcePath": "遊戲檔/ekd5-2010/Hexzmap.e5",
+        "sourceSha256": "c5cac5fb66e09756ac080b5ce56a349495b225f408e33fee9c61e5ab0f034527",
+        "offsetSpace": "decoded-entry",
+        "decodedEntrySha256": "9086d5f210b76c056842278c4040755343b3824d22d7b264fc51be0ba3d503d6",
+        "decodedOffset": 7,
+        "length": 1,
+        "hex": "00",
+        "type": "decoded Hexzmap tile terrain selector",
+        "endianness": "U8",
+        "decodedValue": 0,
+        "sample": "T-020 terrains.json terrain-00 map sample; associated Hm00.e5 source pixel offset 11520, length 2304, SHA-256 4724bc42c550532e61424cc9f6493261a08441ec4d0a3e80821ec8e1f8a3c9c8.",
+        "limitation": "This identifies one bounded terrain sample; terrain gameplay values and cross-series meanings are not established."
+      }
+    },
+    {
+      "t020Path": "audio/Se23.wav",
+      "use": "movement cue sample for class 3 on terrain 0",
+      "evidenceStatus": "CONFIRMED",
+      "evidence": {
+        "sourcePath": "遊戲檔/ekd5-2010/新三国曹操传.exe",
+        "sourceSha256": "91ae20148d8a42723acd55b5b3d15f3fbbcce187ab17d11f6343c49c94810424",
+        "offsetSpace": "static mapping",
+        "length": 1,
+        "hex": "17",
+        "type": "movement sound selector",
+        "endianness": "U8",
+        "decodedValue": "soundId 23; classId 3, terrainId 0, cue step 0",
+        "sample": "T-020 render-mappings.json movementSounds row classId 3 / terrainId 0 selects audio/Se23.wav with cueSteps [0]; file SHA-256 1a564a4a026793d3dfd8aab5ce168a0edcdea48546e232be39a06dc2b76081a9.",
+        "limitation": "The cue association is specific to this MOD mapping and is not a universal movement rule."
+      }
+    }
+  ]
+}

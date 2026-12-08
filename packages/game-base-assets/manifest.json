@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "packageName": "@ekd5/game-base-assets",
+  "packageVersion": "0.1.0",
+  "sourceSnapshotSha256": "8a0b2e6755cbec7f59b6f23cba441616a79cbfb518b563f29d2c032957b59898",
+  "sourceT020ContentHash": "f49685f4d85c6d6eb07c961c40dc989b1d711f470f39b49355b7a671e0193570",
+  "exportVersion": "0.2.12",
+  "licenseStatus": "NOT_REVIEWED_LOCAL_ONLY",
+  "files": [
+    {
+      "id": "t020:images/units/Unit_mov/entry-0000/frame-000.png",
+      "path": "data/images/units/Unit_mov/entry-0000/frame-000.png",
+      "sizeBytes": 1696,
+      "sha256": "547ed707cf473262bb18c9a5bc4e06af2d7b792e490b6e16e0bbb4fe39eb9041",
+      "source": "T-020 0.2.12; images/units/Unit_mov/entry-0000/frame-000.png; bounded ekd5-2010 MOD sample; classification.json",
+      "evidenceStatus": "CONFIRMED",
+      "scope": "ekd5-2010 sample only; one fallback frame, not complete animation or cross-series proof"
+    },
+    {
+      "id": "t020:images/terrains/terrain-00-map-00.png",
+      "path": "data/images/terrains/terrain-00-map-00.png",
+      "sizeBytes": 2287,
+      "sha256": "62e4a757946108faed179a34cd20b9ccfcf53f0b7598309229031b4831c3388a",
+      "source": "T-020 0.2.12; images/terrains/terrain-00-map-00.png; terrainId 0 sample; bounded ekd5-2010 MOD sample; classification.json",
+      "evidenceStatus": "CONFIRMED",
+      "scope": "ekd5-2010 terrainId 0 sample only; no gameplay or cross-series semantics inferred"
+    },
+    {
+      "id": "t020:audio/Se23.wav",
+      "path": "data/audio/Se23.wav",
+      "sizeBytes": 4972,
+      "sha256": "1a564a4a026793d3dfd8aab5ce168a0edcdea48546e232be39a06dc2b76081a9",
+      "source": "T-020 0.2.12; audio/Se23.wav; class 3 / terrain 0 movement cue; bounded ekd5-2010 MOD sample; classification.json",
+      "evidenceStatus": "CONFIRMED",
+      "scope": "ekd5-2010 classId 3 / terrainId 0 cue only; no universal movement rule inferred"
+    }
+  ]
+}
