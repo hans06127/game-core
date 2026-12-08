@@ -1,0 +1,7 @@
+# Dependencies installed for local Core builds and Temp development.
+**/node_modules/
+
+# Generated build and bundler caches.
+**/dist/
+**/.vite/
+**/coverage/
