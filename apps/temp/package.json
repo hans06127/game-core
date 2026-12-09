@@ -1,0 +1,31 @@
+{
+  "name": "@ekd5/game-temp-preview",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "predev": "pnpm --filter @ekd5/game-core build",
+    "dev": "vite --host 127.0.0.1",
+    "prebuild": "pnpm --filter @ekd5/game-core build",
+    "build": "tsc --noEmit -p tsconfig.json && vite build",
+    "check": "tsc --noEmit -p tsconfig.json",
+    "preserve": "pnpm --filter @ekd5/game-core build",
+    "serve": "vite preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "@ekd5/game-core": "workspace:*",
+    "@ekd5/game-base-assets": "file:../../../../site-workbench/local-data/game-base-assets-package/ekd5-game-base-assets-0.1.0.tgz",
+    "@ekd5/game-data-2010": "file:../../../../site-workbench/local-data/game-data-2010-package/ekd5-game-data-2010-0.3.0.tgz",
+    "element-plus": "^2.9.7",
+    "vue": "^3.5.13",
+    "vue-router": "^4.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "@vitejs/plugin-vue": "^5.2.1",
+    "postcss": "^8.5.3",
+    "sass": "^1.86.0",
+    "typescript": "~5.8.3",
+    "vite": "^6.2.2"
+  }
+}
