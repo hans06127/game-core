@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateDamage, composeAssetLayers, composeDataLayers, fetchVerifiedAsset, validateAssetManifest } from '../dist/index.js';
+import { calculateDamage, composeAssetLayers, composeDataLayers, fetchVerifiedAsset, validateAssetManifest, validateGameProjectDefinition } from '../dist/index.js';
 
 const sha = 'a'.repeat(64);
 const manifest = (packageName, packageVersion, files) => ({ schemaVersion: 1, packageName, packageVersion,
@@ -20,15 +20,28 @@ test('asset package resolution follows explicit Core → project precedence and 
   const core = manifest('@ekd5/game-base-assets', '0.1.0', [row('shared', 'core'), row('core-only')]);
   const project = manifest('@ekd5/game-data-2010', '0.3.0', [row('shared', 'project')]);
   const result = composeAssetLayers([
-    { kind: 'core-default', manifest: core, baseUrl: '/temp/assets/packages/game-base-assets/' },
-    { kind: 'project-base', manifest: project, baseUrl: '/temp/assets/packages/game-data-2010/' },
+    { kind: 'core-default', manifest: core, baseUrl: '/assets/packages/game-base-assets/' },
+    { kind: 'project-base', manifest: project, baseUrl: '/assets/packages/game-data-2010/' },
   ]);
   assert.equal(result.assets.get('shared').packageName, '@ekd5/game-data-2010');
-  assert.equal(result.assets.get('shared').url, 'http://localhost/temp/assets/packages/game-data-2010/data/shared.json');
+  assert.equal(result.assets.get('shared').url, 'http://localhost/assets/packages/game-data-2010/data/shared.json');
   assert.equal(result.conflicts.length, 1);
   assert.deepEqual(result.conflicts[0], { id: 'shared', winnerPackage: '@ekd5/game-data-2010', winnerPackageVersion: '0.3.0',
     winnerSource: 'source:project', winnerLayer: 'project-base', replacedPackage: '@ekd5/game-base-assets',
     replacedPackageVersion: '0.1.0', replacedSource: 'source:core', replacedLayer: 'core-default', resolution: 'later-layer-wins' });
+});
+
+test('project asset routes are local and independent of the retired Temp app', () => {
+  const descriptor = { packageName: 'assets', packageVersion: '1', baseUrl: '/assets/packages/assets/',
+    manifestUrl: '/assets/packages/assets/manifest.json' };
+  const definition = { projectId: 'test', version: '1', displayName: 'Test', mode: 'baseline', assetPackages: [descriptor] };
+  assert.doesNotThrow(() => validateGameProjectDefinition(definition));
+  assert.doesNotThrow(() => validateGameProjectDefinition({ ...definition, assetPackages: [{ ...descriptor,
+    baseUrl: '/app/assets/packages/assets/', manifestUrl: '/app/assets/packages/assets/manifest.json' }] }));
+  for (const baseUrl of ['https://example.test/assets/packages/assets/', '/../assets/packages/assets/']) {
+    assert.throws(() => validateGameProjectDefinition({ ...definition, assetPackages: [{ ...descriptor,
+      baseUrl, manifestUrl: `${baseUrl}manifest.json` }] }), /local \/assets\/packages\//);
+  }
 });
 
 test('unconfirmed assets are omitted and out-of-order layers are rejected', () => {

@@ -13,9 +13,9 @@ export function validateGameProjectDefinition(value: unknown): asserts value is 
       || typeof item.manifestUrl !== 'string' || typeof item.baseUrl !== 'string') {
       throw new TypeError('Project asset package descriptor is incomplete');
     }
-    if (!/^\/temp\/assets\/packages\/[a-z0-9-]+\/$/.test(item.baseUrl)
+    if (!/^\/(?:[a-z0-9-]+\/)*assets\/packages\/[a-z0-9-]+\/$/.test(item.baseUrl)
       || item.manifestUrl !== `${item.baseUrl}manifest.json`) {
-      throw new TypeError(`Project asset package ${item.packageName} must use its local /temp/assets/packages/ manifest route`);
+      throw new TypeError(`Project asset package ${item.packageName} must use a local /assets/packages/ manifest route`);
     }
     if (names.has(item.packageName)) throw new TypeError(`Project definition has duplicate asset package: ${item.packageName}`);
     names.add(item.packageName);
