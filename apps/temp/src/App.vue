@@ -105,7 +105,7 @@ function moveGrid(delta: number) {
       <div class="heading-copy">
         <p class="eyebrow">Core 與專案資料套件</p>
         <h1>素材操作預覽</h1>
-        <p>選人物、兵種與地形，檢視動作、技能及音效。這是素材試看，不計算傷害。</p>
+        <p>素材場地可檢視人物、兵種、地形、動作及音效；普通戰鬥分頁另有 10×10 可操作示範，傷害與編成採明示的網頁規則。</p>
         <a class="return-link" href="/#demo">返回解析成果展示</a>
         <p class="source-status" role="status">{{ statusText }}<template v-if="project"> · {{ project.mode === 'draft' ? '專案草稿預覽' : '套件基準' }}</template><template v-for="manifest in packageManifests" :key="manifest.packageName"> · {{ manifest.packageName }} {{ manifest.packageVersion }}</template></p>
       </div>

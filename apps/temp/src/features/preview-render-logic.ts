@@ -87,9 +87,9 @@ export function indexedRgba(pixels: Uint8Array, palette: Uint8Array, transparent
   return rgba;
 }
 
-export function canMove(position: Point, other: Point, direction: Facing): boolean {
+export function canMove(position: Point, other: Point, direction: Facing, width = 5, height = 5): boolean {
   const { dx, dy } = CARDINAL_FACING[direction], x = position.x + dx, y = position.y + dy;
-  return x >= 0 && x < 5 && y >= 0 && y < 5 && (x !== other.x || y !== other.y);
+  return x >= 0 && x < width && y >= 0 && y < height && (x !== other.x || y !== other.y);
 }
 
 export function physicalAreaCells(areaId: number, attacker: Point, primary: Point, width = 5, height = 5): Array<{ x: number; y: number }> {
@@ -101,10 +101,11 @@ export function physicalAreaCells(areaId: number, attacker: Point, primary: Poin
     .filter(p => p.x >= 0 && p.x < width && p.y >= 0 && p.y < height && (p.x !== attacker.x || p.y !== attacker.y));
 }
 
-export function stampPhysicalArea(field: Uint8Array, cells: Array<{ x: number; y: number }>, tileSize = 48): void {
+export function stampPhysicalArea(field: Uint8Array, cells: Array<{ x: number; y: number }>, tileSize = 48, fieldWidth = 240, fieldHeight = 240): void {
+  if (field.length !== fieldWidth * fieldHeight) throw new Error('物理範圍畫布尺寸不符');
   for (const cell of cells) for (let i = 2; i < tileSize - 2; i++) for (const [x, y] of [[cell.x * tileSize + i, cell.y * tileSize + 2],
     [cell.x * tileSize + i, (cell.y + 1) * tileSize - 3], [cell.x * tileSize + 2, cell.y * tileSize + i], [(cell.x + 1) * tileSize - 3, cell.y * tileSize + i]]) {
-    if (x >= 0 && x < 240 && y >= 0 && y < 240) field[y * 240 + x] = 40;
+    if (x >= 0 && x < fieldWidth && y >= 0 && y < fieldHeight) field[y * fieldWidth + x] = 40;
   }
 }
 

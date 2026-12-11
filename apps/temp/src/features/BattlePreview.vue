@@ -1,13 +1,30 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { createAudioCuePlayer, createFramePlayer, fetchVerifiedAsset, locateAsset, type AssetPackageManifest, type GameProjectDefinition, type LocatedAsset } from '@ekd5/game-core';
 import VerifiedAssetImage from './VerifiedAssetImage.vue';
+import S00BattleDemo from './S00BattleDemo.vue';
+import attackCommandIcon from '../assets/ordinary-command/attack.png';
+import strategyCommandIcon from '../assets/ordinary-command/strategy.png';
+import itemCommandIcon from '../assets/ordinary-command/item.png';
+import waitCommandIcon from '../assets/ordinary-command/wait.png';
 import { CARDINAL_FACING, adjustPlaneChannels, blendIndex, brightenPlane, bytesFromHex, canMove, compositeEffectIndex, createPaletteLookup, indexedRgba, physicalAreaCells, physicalPhaseSequence, physicalPoseAt, prepareEffectData, resolveReactionFrame, resolveVisualEntry, stampPhysicalArea, stampPlane, withPhysicalOutcome, type Facing, type Point } from './preview-render-logic';
 
 type Row = Record<string, any>;
 const EXE_SHA = '91ae20148d8a42723acd55b5b3d15f3fbbcce187ab17d11f6343c49c94810424';
 const props = defineProps<{ catalogs: Record<string, unknown>; manifests: AssetPackageManifest[]; project: GameProjectDefinition | undefined; abilityId?: number }>();
 const canvas = ref<HTMLCanvasElement>();
+type FlowStep = 'select' | 'move' | 'command' | 'target' | 'preview' | 'animation' | 'boundary';
+const viewMode = ref<'materials' | 'ordinary'>('materials');
+const fieldCells = computed(() => viewMode.value === 'ordinary' ? 10 : 5);
+const fieldPixels = computed(() => fieldCells.value * 48);
+const flowStep = ref<FlowStep>('select');
+const flowMessage = ref('固定案例：選取曹操，向東移動一格，再選攻擊與黃巾軍01。移動範圍僅為網頁操作決定。');
+const flowOrigin = { x: 4, y: 5, facing: 'east' as Facing };
+let materialSnapshot: {
+  actorKind: typeof actorKind.value; targetKind: typeof targetKind.value; actorPersonId: string; targetPersonId: string;
+  actorClassId: string; targetClassId: string; actorVariant: number; targetVariant: number;
+  actor: Point; target: Point; terrainId: string; physicalOutcome: typeof physicalOutcome.value; loop: boolean; mode: typeof mode.value;
+} | null = null;
 const mappingData = computed<Row | undefined>(() => props.catalogs['render-mappings'] as Row | undefined);
 const classCatalog = computed<Row | undefined>(() => props.catalogs['class-combat-research'] as Row | undefined);
 const personCatalog = computed<Row | undefined>(() => props.catalogs['person-class-research'] as Row | undefined);
@@ -39,7 +56,7 @@ let actorSpc: Uint8Array[] | undefined; let targetSpc: Uint8Array[] | undefined;
 let actorAtk: Uint8Array[] | undefined; let targetAtk: Uint8Array[] | undefined;
 let currentEffect: Row | undefined; let effectStatus = 0;
 let terrain: Row | undefined; let palette = new Uint8Array(); let lookup = new Uint8Array();
-let currentAction: Row | null = null; let generation = 0; let effectGeneration = 0; let movementGeneration = 0;
+let currentAction: Row | null = null; let generation = 0; let effectGeneration = 0; let movementGeneration = 0; let physicalGeneration = 0;
 const effectCache = new Map<number, Row>();
 const peopleLookup = computed(() => new Map(personRows.value.map(person => [person.ordinal, person])));
 const selectedActorPerson = computed(() => personRows.value.find(row => String(row.ordinal) === actorPersonId.value));
@@ -138,6 +155,13 @@ const player = createFramePlayer({ onFrame(index, position) {
   if (previous?.kind === 'move') {
     actor.value = { ...actor.value, x: previous.toX, y: previous.toY };
     void moveAudio.frame(0, 0, 0, 1, 1);
+    if (viewMode.value === 'ordinary' && flowStep.value === 'move') {
+      flowStep.value = 'command'; flowMessage.value = '移動已完成。請選指令；此固定案例的移動路徑與取消去向是網頁操作決定。';
+    }
+  }
+  if (previous?.kind === 'physical' && viewMode.value === 'ordinary' && flowStep.value === 'animation') {
+    flowStep.value = 'boundary';
+    flowMessage.value = '已播放來源確認的普通命中影格與演出 cue。此案例的亂數與完整結算輸入未核，HP／MP／經驗不寫入；流程在此停止。';
   }
   drawField(0);
 } });
@@ -202,13 +226,14 @@ async function refreshMovementSound() {
 
 function paintField(phase: number): Uint8Array | undefined {
   if (!terrain || !palette.length || !actorMov || !targetMov) return undefined;
-  const field = new Uint8Array(240 * 240);
+  const size = fieldPixels.value;
+  const field = new Uint8Array(size * size);
   const sourceTile = terrain.tile ?? terrain.foreground;
-  if (sourceTile) for (let y = 0; y < 240; y++) for (let x = 0; x < 240; x++) field[y * 240 + x] = sourceTile[(y % 48) * 48 + x % 48];
+  if (sourceTile) for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) field[y * size + x] = sourceTile[(y % 48) * 48 + x % 48];
   if (currentAction?.kind === 'physical') {
     const attacker = currentAction.reverse ? target.value : actor.value, defender = currentAction.reverse ? actor.value : target.value;
     const areaId = mappingData.value?.physicalAreas?.classes?.find((row: Row) => row.classId === currentAction.profile.classId)?.areaId ?? 0;
-    if (areaId) stampPhysicalArea(field, physicalAreaCells(areaId, attacker, defender));
+    if (areaId) stampPhysicalArea(field, physicalAreaCells(areaId, attacker, defender, fieldCells.value, fieldCells.value), 48, size, size);
   }
   for (const [side, unit, frames, reactionFrames, attackFrames] of [
     ['actor', actor.value, actorMov, actorSpc, actorAtk], ['target', target.value, targetMov, targetSpc, targetAtk],
@@ -240,7 +265,7 @@ function paintField(phase: number): Uint8Array | undefined {
       }
     }
     const x = unit.x * 48 - (width - 48) / 2 + dx, y = unit.y * 48 - (width - 48) / 2 + dy;
-    stampPlane(field, 240, 240, pixels, width, width, x, y, { mirror });
+    stampPlane(field, size, size, pixels, width, width, x, y, { mirror });
   }
   if (currentAction?.kind === 'effect' && currentEffect) {
     const step = currentEffect.steps[phase];
@@ -248,20 +273,23 @@ function paintField(phase: number): Uint8Array | undefined {
       const recipient = currentAction.reverse ? actor.value : target.value;
       const x = recipient.x * 48 + 24 - Math.floor(currentEffect.width / 2) + step.xRawSignedLE;
       const y = recipient.y * 48 + 24 - Math.floor(currentEffect.height / 2) + step.yRawSignedLE;
-      stampPlane(field, 240, 240, currentEffect.pixels[step.imageIndex], currentEffect.width, currentEffect.height, x, y,
+      stampPlane(field, size, size, currentEffect.pixels[step.imageIndex], currentEffect.width, currentEffect.height, x, y,
         { blend: (source, background, offset) => compositeEffectIndex(currentEffect!, step, source, background, offset, palette, lookup) });
     }
   }
   return field;
 }
 function drawField(phase = selectedFrame.value) {
-  const ctx = canvas.value?.getContext('2d'); if (!ctx) return;
+  const board = canvas.value; if (!board) return;
+  const size = fieldPixels.value;
+  if (board.width !== size || board.height !== size) { board.width = size; board.height = size; }
+  const ctx = board.getContext('2d'); if (!ctx) return;
   const field = paintField(phase);
-  if (!field) { ctx.fillStyle = '#dfe6e9'; ctx.fillRect(0, 0, 240, 240); ctx.strokeStyle = '#89969c';
-    for (let i = 0; i <= 5; i++) { ctx.beginPath(); ctx.moveTo(i * 48, 0); ctx.lineTo(i * 48, 240); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, i * 48); ctx.lineTo(240, i * 48); ctx.stroke(); }
+  if (!field) { ctx.fillStyle = '#dfe6e9'; ctx.fillRect(0, 0, size, size); ctx.strokeStyle = '#89969c';
+    for (let i = 0; i <= fieldCells.value; i++) { ctx.beginPath(); ctx.moveTo(i * 48, 0); ctx.lineTo(i * 48, size); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, i * 48); ctx.lineTo(size, i * 48); ctx.stroke(); }
     for (const [unit,label,fill] of [[actor.value,'我','#a53b38'],[target.value,'目','#285d91']] as const) { ctx.fillStyle=fill;ctx.beginPath();ctx.arc(unit.x*48+24,unit.y*48+24,9,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='bold 10px sans-serif';ctx.fillText(label,unit.x*48+24,unit.y*48+28); }
     return; }
-  ctx.putImageData(new ImageData(indexedRgba(field, palette, !terrain?.tile), 240, 240), 0, 0);
+  ctx.putImageData(new ImageData(indexedRgba(field, palette, !terrain?.tile), size, size), 0, 0);
 }
 
 async function chooseTerrain() {
@@ -276,7 +304,7 @@ async function chooseTerrain() {
   lookup = palette.length === 768 ? createPaletteLookup(palette) : new Uint8Array();
   terrainReady.value = Boolean(terrain.tileHex && palette.length === 768);
   if (!terrain.tile) status.value = '此地形只有已列前景樣本；底圖未知，停用需要底圖的特效。';
-  else status.value = `${row.name} · 25格地形已繪製。${indexed.foreground ? '前景已列，未合成到未知地圖。' : ''}`;
+  else status.value = `${row.name} · ${fieldCells.value * fieldCells.value}格地形已繪製。${indexed.foreground ? '前景已列，未合成到未知地圖。' : ''}`;
   drawField(); await refreshMovementSound();
 }
 
@@ -284,28 +312,30 @@ function command(direction: Facing) {
   if (!actorMov || player.active) return;
   actor.value = { ...actor.value, facing: direction }; moveAudio.stop();
   if (mode.value === 'face') { drawField(); return; }
-  if (!canMove(actor.value, target.value, direction)) { status.value = '不能越出5×5場地或與目標重疊。'; drawField(); return; }
+  if (!canMove(actor.value, target.value, direction, fieldCells.value, fieldCells.value)) { status.value = `不能越出${fieldCells.value}×${fieldCells.value}場地或與目標重疊。`; drawField(); return; }
   const { dx, dy } = CARDINAL_FACING[direction]; currentAction = { kind: 'move', toX: actor.value.x + dx, toY: actor.value.y + dy };
   player.start(2, mappingData.value?.unitTiming?.frameDurationMs ?? 100, loop.value);
 }
 function stop(commit = false) {
+  ++physicalGeneration;
   if (!commit && currentAction?.kind === 'move') currentAction = null;
   player.stop(); effectAudio.stop(); attackAudio.stop(); impactAudio.stop(); pulseAudio.stop(); moveAudio.stop();
 }
 function reset() { stop(false); actor.value = { x: 2, y: 2, facing: 'east' }; target.value = { x: 3, y: 2, facing: 'west' }; status.value = '場地已重設。'; drawField(); }
 function targetFront() {
   stop(false); const { dx, dy } = CARDINAL_FACING[actor.value.facing], x = actor.value.x + dx, y = actor.value.y + dy;
-  if (x < 0 || x > 4 || y < 0 || y > 4) { status.value = '正前方超出場地，請先調整位置或面向。'; return; }
+  if (x < 0 || x >= fieldCells.value || y < 0 || y >= fieldCells.value) { status.value = '正前方超出場地，請先調整位置或面向。'; return; }
   target.value = { x, y, facing: ({ north: 'south', south: 'north', east: 'west', west: 'east' } as const)[actor.value.facing] }; drawField();
 }
-async function playPhysical(reverse = false) {
-  if (!actorMov || !targetMov || !actorAtk || !targetAtk || !actorSpc || !targetSpc || player.active) { status.value = '物理演出素材尚未就緒。'; return; }
+async function playPhysical(reverse = false): Promise<boolean> {
+  if (!actorMov || !targetMov || !actorAtk || !targetAtk || !actorSpc || !targetSpc || player.active) { status.value = '物理演出素材尚未就緒。'; return false; }
   const attacker = reverse ? target.value : actor.value, defender = reverse ? actor.value : target.value;
   const dx = defender.x - attacker.x, dy = defender.y - attacker.y;
   const facing = (Object.entries(CARDINAL_FACING).find(([, dir]) => dir.dx === dx && dir.dy === dy)?.[0] ?? null) as Facing | null;
-  if (!facing || (!reverse && attacker.facing !== facing)) { status.value = '命中分支需目標位於正前方相鄰格；先調整面向或使用「目標放到正前方」。'; return; }
+  if (!facing || (!reverse && attacker.facing !== facing)) { status.value = '命中分支需目標位於正前方相鄰格；先調整面向或使用「目標放到正前方」。'; return false; }
   stop(false); const profileBase = mappingData.value?.physicalProfiles?.find((row: Row) => row.classId === actorClass(reverse ? 'target' : 'actor'));
-  if (!profileBase || !['CONFIRMED_SINGLE_TARGET_NONCRITICAL_POSITIVE_REACTION_ONLY', 'CONFIRMED_SINGLE_TARGET_CRITICAL_REACTION_ONLY', 'CONFIRMED_SINGLE_TARGET_DODGE_REACTION_ONLY'].includes(profileBase.status)) { status.value = '兵種物理演出來源狀態不支援所選結果。'; return; }
+  if (!profileBase || !['CONFIRMED_SINGLE_TARGET_NONCRITICAL_POSITIVE_REACTION_ONLY', 'CONFIRMED_SINGLE_TARGET_CRITICAL_REACTION_ONLY', 'CONFIRMED_SINGLE_TARGET_DODGE_REACTION_ONLY'].includes(profileBase.status)) { status.value = '兵種物理演出來源狀態不支援所選結果。'; return false; }
+  const token = ++physicalGeneration;
   const profile = withPhysicalOutcome(profileBase, physicalOutcome.value); const savedActorFacing = actor.value.facing, savedTargetFacing = target.value.facing;
   attacker.facing = facing; defender.facing = ({ north: 'south', south: 'north', east: 'west', west: 'east' } as const)[facing];
   currentAction = { kind: 'physical', reverse, profile, actorFacing: savedActorFacing, targetFacing: savedTargetFacing };
@@ -313,8 +343,10 @@ async function playPhysical(reverse = false) {
   try {
     await Promise.all(audioCues.map(async cue => { const asset = resolveAsset(cue.file); if (asset) await (cue === profile.attackSound ? attackAudio : cue === profile.impactSound ? impactAudio : pulseAudio).load({ assetId: asset.id, mimeType: 'audio/wav', cueFrames: cue.cueSteps }); }));
   } catch { status.value = '音效載入失敗；演出仍可逐格檢視。'; }
+  if (token !== physicalGeneration) return false;
   player.start(physicalPhaseSequence(profile).length, 50, loop.value);
   status.value = `${physicalOutcome.value === 'hit' ? '普通命中' : physicalOutcome.value === 'critical' ? '暴擊' : '閃避／零傷害'}固定分支試看；不計算機率、傷害或扣血。`;
+  return true;
 }
 
 async function selectEffect() {
@@ -341,7 +373,100 @@ function playEffect(reverse = false) {
   stop(false); currentAction = { kind: 'effect', reverse }; player.start(currentEffect.steps.length, currentEffect.frameDurationMs, loop.value);
 }
 function playUnit() { if (!actorMov || player.active) return; stop(false); currentAction = { kind: 'unit' }; player.start(2, mappingData.value?.unitTiming?.frameDurationMs ?? 100, loop.value); }
+function resetOrdinaryFlow() {
+  stop(false); ++effectGeneration; ++movementGeneration;
+  actorKind.value = 'generals'; actorPersonId.value = '0'; actorClassId.value = '0'; actorVariant.value = 0;
+  targetKind.value = 'other'; targetPersonId.value = '187'; targetClassId.value = '40'; targetVariant.value = 2;
+  terrainId.value = 'terrain-01';
+  actor.value = { ...flowOrigin }; target.value = { x: 6, y: 5, facing: 'west' };
+  physicalOutcome.value = 'hit'; loop.value = false;
+  mode.value = 'move';
+  flowStep.value = 'select';
+  flowMessage.value = '固定案例：選取曹操，向東移動一格，再選攻擊與黃巾軍01。數值結算須有原檔與實際狀態證據。';
+  drawField(0);
+}
+function switchMode(next: 'materials' | 'ordinary') {
+  if (viewMode.value === next) return;
+  stop(false);
+  if (next === 'ordinary') {
+    materialSnapshot = {
+      actorKind: actorKind.value, targetKind: targetKind.value, actorPersonId: actorPersonId.value, targetPersonId: targetPersonId.value,
+      actorClassId: actorClassId.value, targetClassId: targetClassId.value, actorVariant: actorVariant.value, targetVariant: targetVariant.value,
+      actor: { ...actor.value }, target: { ...target.value }, terrainId: terrainId.value, physicalOutcome: physicalOutcome.value, loop: loop.value, mode: mode.value,
+    };
+    viewMode.value = next; resetOrdinaryFlow();
+  } else {
+    viewMode.value = next;
+    if (materialSnapshot) {
+      actorKind.value = materialSnapshot.actorKind; targetKind.value = materialSnapshot.targetKind;
+      actorPersonId.value = materialSnapshot.actorPersonId; targetPersonId.value = materialSnapshot.targetPersonId;
+      actorClassId.value = materialSnapshot.actorClassId; targetClassId.value = materialSnapshot.targetClassId;
+      actorVariant.value = materialSnapshot.actorVariant; targetVariant.value = materialSnapshot.targetVariant;
+      actor.value = { ...materialSnapshot.actor }; target.value = { ...materialSnapshot.target };
+      terrainId.value = materialSnapshot.terrainId; physicalOutcome.value = materialSnapshot.physicalOutcome; loop.value = materialSnapshot.loop; mode.value = materialSnapshot.mode;
+      materialSnapshot = null; drawField(0);
+    }
+  }
+  void nextTick(() => drawField(0));
+}
+function flowSelectActor() {
+  if (viewMode.value !== 'ordinary' || flowStep.value !== 'select' || player.active) return;
+  flowStep.value = 'move'; flowMessage.value = '已選取曹操。向東移動一格；選取與移動時的點擊音效仍 UNKNOWN，不播放猜測 WAV。';
+}
+function flowMove(direction: Facing) {
+  if (viewMode.value !== 'ordinary' || flowStep.value !== 'move' || player.active) return;
+  if (!actorMov) { flowMessage.value = '行走影格尚未載入，請稍後重試。'; return; }
+  if (direction !== 'east' || actor.value.x !== flowOrigin.x || actor.value.y !== flowOrigin.y) {
+    flowMessage.value = '固定案例只核東移一格；其他移動距離與地形通行尚未閉合。'; return;
+  }
+  command(direction);
+}
+function flowCommand(choice: 'attack' | 'strategy' | 'item' | 'wait') {
+  if (viewMode.value !== 'ordinary' || flowStep.value !== 'command') return;
+  if (choice === 'attack') { flowStep.value = 'target'; flowMessage.value = '原 EXE 攻擊指令進入目標選取。請點黃巾軍01。'; return; }
+  if (choice === 'wait') { flowStep.value = 'boundary'; flowMessage.value = '原指令視窗的待命分支已定位；本固定案例在此結束，回合後續尚未核。'; return; }
+  flowMessage.value = choice === 'strategy' ? '策略入口已定位，技能可用性、目標與結算仍 UNKNOWN；本案例不執行。' : '道具入口已定位，清單、目標與結算仍 UNKNOWN；本案例不執行。';
+}
+function flowSelectTarget() {
+  if (viewMode.value !== 'ordinary' || flowStep.value !== 'target' || player.active) return;
+  flowStep.value = 'preview';
+  flowMessage.value = '目標預覽卡的原生呼叫與橘色預計扣血繪法已定位；本案例尚無核實的即時 HP 與亂數輸入，因此不繪製虛構差額。';
+}
+async function flowPlayAttack() {
+  if (viewMode.value !== 'ordinary' || flowStep.value !== 'preview') return;
+  physicalOutcome.value = 'hit'; flowStep.value = 'animation';
+  const started = await playPhysical(false);
+  if (!started && flowStep.value === 'animation') { flowStep.value = 'preview'; flowMessage.value = status.value; }
+}
+function flowCancel() {
+  if (viewMode.value !== 'ordinary') return;
+  if (flowStep.value === 'move') { stop(false); flowStep.value = 'select'; flowMessage.value = '已取消選取，返回單位選取。此退回點是網頁操作決定。'; }
+  else if (flowStep.value === 'command') {
+    stop(false); actor.value = { ...flowOrigin }; drawField(0); flowStep.value = 'move';
+    flowMessage.value = '已取消指令並還原本次移動，返回移動。原版是否還原移動仍 UNKNOWN；這是網頁操作決定。';
+  } else if (flowStep.value === 'target') { flowStep.value = 'command'; flowMessage.value = '已取消目標選取，返回指令；原版目標選取可回傳 0xFF。'; }
+  else if (flowStep.value === 'preview') { flowStep.value = 'target'; flowMessage.value = '已關閉目標預覽，返回目標選取；原版精確返回時點仍待追證。'; }
+  else if (flowStep.value === 'animation') { stop(false); flowStep.value = 'boundary'; flowMessage.value = '已停止未結算的影格試看。沒有倒回任何已結算數值；要重新播放請重設。'; }
+}
+function onFlowContextMenu(event: MouseEvent) {
+  if (viewMode.value !== 'ordinary' || !['move', 'command', 'target', 'preview', 'animation'].includes(flowStep.value)) return;
+  event.preventDefault(); flowCancel();
+}
+function onFieldClick(event: MouseEvent) {
+  if (viewMode.value !== 'ordinary' || !canvas.value) return;
+  const bounds = canvas.value.getBoundingClientRect();
+  const x = Math.floor((event.clientX - bounds.left) * fieldCells.value / bounds.width);
+  const y = Math.floor((event.clientY - bounds.top) * fieldCells.value / bounds.height);
+  if (x === actor.value.x && y === actor.value.y) flowSelectActor();
+  else if (flowStep.value === 'move' && x === actor.value.x + 1 && y === actor.value.y) flowMove('east');
+  else if (x === target.value.x && y === target.value.y) flowSelectTarget();
+}
 function onKey(event: KeyboardEvent) {
+  if (viewMode.value === 'ordinary') {
+    if (event.key === 'Escape' && (event.target as HTMLElement)?.closest?.('.operation-panel')) { event.preventDefault(); flowCancel(); }
+    else if (event.key === 'ArrowRight' && flowStep.value === 'move' && (event.target as HTMLElement)?.closest?.('.operation-panel')) { event.preventDefault(); flowMove('east'); }
+    return;
+  }
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) return;
   const key = ({ ArrowUp: 'north', ArrowDown: 'south', ArrowLeft: 'west', ArrowRight: 'east' } as Record<string, Facing>)[event.key];
   if (!key || (event.target as HTMLElement)?.closest?.('.combat-table-scroll,.feature-panel:not(.operation-panel)')) return;
@@ -379,21 +504,51 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
 
 <template>
   <section class="feature-panel operation-panel" aria-labelledby="battle-preview-title">
-    <div class="feature-heading"><h2 id="battle-preview-title">5×5 素材場地</h2></div>
-    <div class="battle-layout">
+    <div class="feature-heading"><h2 id="battle-preview-title">{{ viewMode === 'ordinary' ? '普通戰鬥示範 · 10×10' : '5×5 素材場地' }}</h2></div>
+    <div class="battle-mode-tabs" aria-label="場地模式">
+      <button type="button" :aria-pressed="viewMode === 'materials'" @click="switchMode('materials')">素材預覽</button>
+      <button type="button" :aria-pressed="viewMode === 'ordinary'" @click="switchMode('ordinary')">普通戰鬥 · 固定案例</button>
+    </div>
+    <S00BattleDemo v-if="viewMode === 'ordinary'" :catalogs="catalogs" :manifests="manifests" :project="project" />
+    <div v-else class="battle-layout">
       <div class="battle-field">
         <label class="feature-label" for="battle-terrain">全場地形</label>
-        <select id="battle-terrain" v-model="terrainId" class="feature-select"><option v-for="row in terrainRows" :key="row.id" :value="row.id">{{ row.name }}{{ row.sample ? '' : row.foreground ? ' · 原始前景' : ' · 缺代表圖' }}</option></select>
-        <div class="battle-canvas-wrap"><canvas ref="canvas" class="field-board" width="240" height="240" role="img" aria-label="5×5 場地；操作方向鍵或使用控制按鈕移動" /></div>
+        <select id="battle-terrain" v-model="terrainId" class="feature-select" :disabled="viewMode === 'ordinary'"><option v-for="row in terrainRows" :key="row.id" :value="row.id">{{ row.name }}{{ row.sample ? '' : row.foreground ? ' · 原始前景' : ' · 缺代表圖' }}</option></select>
+        <div class="battle-canvas-wrap" :class="{ 'battle-canvas-wrap--ordinary': viewMode === 'ordinary' }" @contextmenu="onFlowContextMenu">
+          <canvas ref="canvas" class="field-board" :class="{ 'field-board--ordinary': viewMode === 'ordinary' }" :width="fieldPixels" :height="fieldPixels" role="img" :aria-label="viewMode === 'ordinary' ? '10×10 固定案例場地；點選曹操、移動格或黃巾軍01，也可使用指令視窗' : '5×5 場地；操作方向鍵或使用控制按鈕移動'" @click="onFieldClick" />
+          <div v-if="viewMode === 'ordinary' && flowStep === 'command'" class="native-command-menu" role="group" aria-label="戰鬥指令選單">
+            <button type="button" @click="flowCommand('attack')"><img :src="attackCommandIcon" alt=""><span>攻击</span><img :src="attackCommandIcon" alt=""></button>
+            <button type="button" @click="flowCommand('strategy')"><img :src="strategyCommandIcon" alt=""><span>策略</span><img :src="strategyCommandIcon" alt=""></button>
+            <button type="button" @click="flowCommand('item')"><img :src="itemCommandIcon" alt=""><span>道具</span><img :src="itemCommandIcon" alt=""></button>
+            <button type="button" @click="flowCommand('wait')"><img :src="waitCommandIcon" alt=""><span>待命</span><img :src="waitCommandIcon" alt=""></button>
+            <button type="button" @click="flowCancel"><span class="native-command-menu__icon-slot" aria-hidden="true"></span><span>取消</span><span class="native-command-menu__icon-slot" aria-hidden="true"></span></button>
+          </div>
+        </div>
         <p class="feature-note" role="status">{{ status }}</p>
-        <p v-if="actorPortrait || actorRange" class="battle-art"><VerifiedAssetImage v-if="actorPortrait" :path="actorPortrait" :project="project" :manifests="manifests" alt="操作人物頭像" /><VerifiedAssetImage v-if="actorRange" :path="actorRange" :project="project" :manifests="manifests" alt="兵種攻擊範圍" /></p>
-        <label class="portrait-style-control" for="actor-portrait-style">頭像樣式
+        <p v-if="viewMode === 'ordinary' && flowStep === 'preview'" class="target-preview-card"><strong>黃巾軍01 · 目標預覽</strong><span>兵種：黃巾軍 · HP／MP：即時值 UNKNOWN</span><span>預計損傷／命中：UNKNOWN</span><span>橘色預計扣血段：繪法已定位，差額輸入未核，不顯示虛構血條。</span></p>
+        <p v-if="viewMode === 'materials' && (actorPortrait || actorRange)" class="battle-art"><VerifiedAssetImage v-if="actorPortrait" :path="actorPortrait" :project="project" :manifests="manifests" alt="操作人物頭像" /><VerifiedAssetImage v-if="actorRange" :path="actorRange" :project="project" :manifests="manifests" alt="兵種攻擊範圍" /></p>
+        <label v-if="viewMode === 'materials'" class="portrait-style-control" for="actor-portrait-style">頭像樣式
           <select id="actor-portrait-style" v-model.number="actorPortraitVariant" class="feature-select" :disabled="actorPortraitVariants.length <= 1">
             <option v-for="(variant, index) in actorPortraitVariants" :key="variant.imageFile ?? index" :value="index">{{ variant.label }}</option>
           </select>
         </label>
       </div>
-      <div class="battle-controls">
+      <div v-if="viewMode === 'ordinary'" class="battle-controls ordinary-controls" @contextmenu="onFlowContextMenu">
+        <p class="feature-note">曹操（Data 人物 0）→ 黃巾軍01（Data 人物 187）· 草原固定案例。座標與一步移動是網頁操作決定；不是首戰可達性證明。</p>
+        <p class="flow-step" role="status">階段：{{ { select:'選取單位', move:'移動', command:'指令選單', target:'選目標', preview:'目標預覽', animation:'攻擊影格', boundary:'證據邊界' }[flowStep] }}</p>
+        <p class="feature-note">{{ flowMessage }}</p>
+        <div class="feature-actions">
+          <button v-if="flowStep === 'select'" type="button" @click="flowSelectActor">選取曹操</button>
+          <button v-if="flowStep === 'move'" type="button" @click="flowMove('east')">向東移動一格</button>
+          <p v-if="flowStep === 'command'" class="feature-note">原檔 dialog 279：場地上的直排指令視窗含攻击、策略、道具、待命、取消；圖示來自 Cmdicon.dll。策略與道具的後續效果仍 UNKNOWN。</p>
+          <button v-if="flowStep === 'target'" type="button" @click="flowSelectTarget">選黃巾軍01</button>
+          <button v-if="flowStep === 'preview'" type="button" @click="flowPlayAttack">播放普通命中影格（不結算）</button>
+          <button v-if="!['select','command','boundary'].includes(flowStep)" type="button" @click="flowCancel">取消（右鍵／Esc）</button>
+          <button type="button" @click="resetOrdinaryFlow">重設／重播案例</button>
+        </div>
+        <p class="unavailable-note">原 EXE 的受擊方 HP／MP 面板、攻擊方經驗面板與裝備經驗列已定位；固定案例的即時數值、原字形與輸入音效仍未核，不播放猜測音效或寫入數值。已確認影格只作有界演出。</p>
+      </div>
+      <div v-else class="battle-controls">
         <div class="battle-side-grid">
           <fieldset><legend>操作角色</legend>
             <label>角色類型<select v-model="actorKind" class="feature-select"><option value="classes">士兵／通用兵種</option><option value="generals">武將</option><option value="other">其他原資料</option></select></label>
@@ -428,14 +583,26 @@ onUnmounted(() => { window.removeEventListener('keydown', onKey); window.removeE
 
 <style scoped>
 .battle-layout { display:grid; grid-template-columns:minmax(240px,260px) minmax(0,1fr); gap:20px; align-items:start; }
+.battle-layout--ordinary { grid-template-columns:minmax(0,480px) minmax(0,1fr); }
+.battle-mode-tabs { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; }.battle-mode-tabs button { min-height:36px; padding:6px 12px; border:1px solid #aebbc5; border-radius:6px; background:#f6f8fa; color:#253746; font:inherit; cursor:pointer; }.battle-mode-tabs button[aria-pressed="true"] { border-color:#28689a; background:#e5f1fc; font-weight:700; }
+.flow-step { margin:0; font-weight:700; }.ordinary-controls { align-content:start; }.ordinary-controls .feature-note { margin:0; }.target-preview-card { display:grid; gap:3px; margin:10px 0; padding:9px; border:1px solid #b4a687; background:#1b2420; color:#f6f2d8; font-size:.8rem; }.target-preview-card strong { color:#ffdc8a; }.target-preview-card span:last-child { color:#f8b070; }
 .battle-field,.battle-controls { min-width:0; }.battle-controls { display:grid; gap:10px; }
 .portrait-style-control { display:grid; min-width:0; gap:4px; margin:8px 0; font-size:.83rem; }
 .field-board { display:block; width:min(240px,100%); height:auto; aspect-ratio:1; border:1px solid #697b87; image-rendering:pixelated; }
-.battle-canvas-wrap { width:min(240px,100%); overflow:hidden; }.battle-art { display:flex; gap:8px; align-items:start; }.battle-art :deep(img) { max-width:64px; max-height:80px; object-fit:contain; image-rendering:pixelated; }
+.field-board--ordinary { width:100%; }
+.battle-canvas-wrap { width:min(240px,100%); overflow:hidden; }.battle-canvas-wrap--ordinary { position:relative; width:min(480px,100%); }
+.native-command-menu { position:absolute; left:31%; top:30%; display:grid; box-sizing:border-box; width:82px; padding:3px 4px; border:1px solid #625b48; background:#f4f1e5; box-shadow:inset 0 0 0 1px #fff,1px 2px 2px #302a20; }
+.native-command-menu button { display:grid; grid-template-columns:16px minmax(0,1fr) 16px; align-items:center; justify-items:center; box-sizing:border-box; min-height:24px; padding:2px 0; border:0; border-bottom:1px solid #b8b5a9; border-radius:0; background:transparent; color:#171712; font:9pt SimSun,"Noto Serif CJK SC",serif; text-align:center; white-space:nowrap; cursor:pointer; }
+.native-command-menu button:last-child { border-bottom:0; }
+.native-command-menu button:hover { background:#e7e3d1; }.native-command-menu button:active { background:#d7cfb4; }
+.native-command-menu button:focus-visible { outline:2px solid #205dba; outline-offset:-2px; }
+.native-command-menu img,.native-command-menu__icon-slot { display:block; width:16px; height:16px; }
+.native-command-menu img { image-rendering:pixelated; }
+.battle-art { display:flex; gap:8px; align-items:start; }.battle-art :deep(img) { max-width:64px; max-height:80px; object-fit:contain; image-rendering:pixelated; }
 .battle-side-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }.battle-side-grid fieldset { display:grid; gap:8px; min-width:0; border:1px solid #d5dee4; border-radius:7px; }
 .battle-side-grid label,.battle-controls>label { display:grid; min-width:0; gap:4px; font-size:.83rem; }
 .direction-pad { display:grid; grid-template:repeat(3,36px)/repeat(3,minmax(35px,56px)); justify-content:start; align-items:center; justify-items:center; gap:4px; }
 .direction-pad button,.feature-actions button { min-height:34px; padding:5px 10px; border:1px solid #aebbc5; border-radius:6px; background:#f6f8fa; color:#253746; font:inherit; cursor:pointer; }
 .feature-actions { display:flex; flex-wrap:wrap; gap:7px; align-items:center; }.feature-actions label { display:inline-flex; align-items:center; gap:4px; font-size:.82rem; }.compact-select { width:92px; }
-@media(max-width:700px) { .battle-layout { grid-template-columns:minmax(0,1fr); }.battle-side-grid { grid-template-columns:minmax(0,1fr); }.battle-canvas-wrap { margin-inline:auto; } }
+@media(max-width:700px) { .battle-layout,.battle-layout--ordinary { grid-template-columns:minmax(0,1fr); }.battle-side-grid { grid-template-columns:minmax(0,1fr); }.battle-canvas-wrap { margin-inline:auto; } }
 </style>
