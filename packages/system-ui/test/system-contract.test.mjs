@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createSystemUiBridge, SYSTEM_UI_CONTRACT_VERSION } from '@ekd5/system-ui'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 
 function fakeRust() {
   let revision = 4
@@ -47,4 +49,9 @@ test('accepted, rejected, stale commands preserve Rust authority and stable keys
   assert.equal(ui.snapshot.revision, current.revision)
   assert.equal((await ui.submit('beta', 'select')).status, 'accepted')
   assert.equal(rust.state, 'beta')
+})
+
+test('shared presentation controls are publicly exported with System names', () => {
+  const source = readFileSync(resolve(import.meta.dirname, '../src/index.ts'), 'utf8')
+  for (const name of ['SystemModalWindow', 'SystemVitals', 'SystemLevelBadge', 'SystemSelectableList', 'SystemItemDetails', 'SystemOfficerInfoPanel', 'SystemQuantityInput', 'SystemValueComparison', 'SystemStatusBadge', 'SystemImage']) assert.match(source, new RegExp(`export \\{ default as ${name} \\}`))
 })

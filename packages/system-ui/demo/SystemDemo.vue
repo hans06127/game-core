@@ -5,6 +5,15 @@ type State = 'empty' | 'loading' | 'ready' | 'disabled' | 'error'
 const state = ref<State>('ready')
 const selected = ref('first')
 const dialog = ref(false)
+const modal = ref(false)
+const nestedModal = ref(false)
+const quantity = ref(2)
+const selectedRow = ref('a')
+const demoMode = ref<'list'|'grid'>('list')
+const genericRows = computed(() => state.value === 'empty' ? [] : [{ key: 'a', label: '示例項目', note: '展示文字', count: 2 }, { key: 'b', label: '停用項目', available: false, disabledReason: '條件未滿足' }])
+const genericColumns = [{ key: 'kind', label: '類別' }, { key: 'value', label: '數值' }]
+const genericTableRows = computed(() => state.value === 'empty' ? [] : [{ key: 'row-a', label: '可選資料', cells: { kind: '一般', value: 10 } }, { key: 'row-b', label: '停用資料', cells: { kind: '限制', value: '—' }, available: false, disabledReason: '示範停用原因' }])
+const genericItem = { name: '通用示例物件', category: '類別', level: 3, levelEffects: [{ level: 1, effect: '基礎效果' }, { level: 3, effect: '進階效果' }], experience: 45, effects: [{ label: '效果', value: '展示用文字' }], groups: [{ key: 'sample', label: '適用群組', members: ['成員甲', '成員乙'] }], prices: [{ label: '價格', value: '100' }], description: '可換行\n長文字示例' }
 const notice = ref(true)
 const tabs = computed<readonly SystemUiOption[]>(() => state.value === 'empty' ? [] : [
   { key: 'first', label: '第一頁', available: state.value !== 'disabled', disabledReason: '此頁目前不可選' },
@@ -37,6 +46,15 @@ const error = computed(() => state.value === 'error' ? '示範錯誤資料' : un
       </div>
       <SystemNotification v-if="notice" title="通知" :message="state === 'empty' ? '' : '操作完成'" :loading="loading" :error="error" :disabled="state === 'disabled'" disabled-reason="目前不可關閉" @dismiss="notice = false" />
       <SystemDialogue speaker="角色" :text="state === 'empty' ? '' : '請選擇下一步。'" :choices="options" :loading="loading" :error="error" :can-continue="state !== 'disabled'" disabled-reason="目前不可繼續" @select="selected = $event" @cancel="selected = ''" />
+      <div><button type="button" @click="modal=true">開啟共用模態窗</button><SystemModalWindow v-if="modal" label="中性模態示例" size="small" @close="modal=false"><p>通用 slot 內容</p><button type="button" @click="nestedModal=true">開啟巢狀視窗</button><button type="button" @click="modal=false">關閉</button><SystemModalWindow v-if="nestedModal" label="巢狀視窗示例" size="small" @close="nestedModal=false"><p>巢狀 dialog 焦點返回示例</p><button type="button" @click="nestedModal=false">關閉巢狀視窗</button></SystemModalWindow></SystemModalWindow></div>
+      <SystemItemDetails :item="genericItem" title="物品詳情示例" @close="notice=false" />
+      <SystemOfficerInfoPanel title="武將面板容器示例" @close="notice=false"><p>資料由消費端 slot 提供。</p><SystemTabs :tabs="tabs" :selected-key="selected" @select="selected=$event" /></SystemOfficerInfoPanel>
+      <SystemSelectableList :rows="genericRows" label="通用清單" @select="selectedRow=String($event)" @close="selectedRow='a'" />
+      <SystemSelectableTable :columns="genericColumns" :rows="genericTableRows" @select="selectedRow=String($event)" />
+      <SystemViewModeToggle v-model:mode="demoMode" />
+      <SystemQuantityInput v-model="quantity" :min="1" :max="8" label="示例數量" />
+      <SystemValueComparison label="示例能力" :current="12" :next="15" />
+      <SystemStatusBadge label="可用" tone="positive" /><SystemImage alt="示例圖片" :decorative="false" />
     </div>
   </main>
 </template>
