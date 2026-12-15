@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ElDialog, ElButton } from 'element-plus'
 
 withDefaults(defineProps<{ open: boolean; title: string; message?: string; loading?: boolean; error?: string; confirmDisabled?: boolean; disabledReason?: string; confirmLabel?: string; cancelLabel?: string }>(), { loading: false, confirmDisabled: false, confirmLabel: '確認', cancelLabel: '取消' })
 const emit = defineEmits<{ confirm: []; cancel: [] }>()

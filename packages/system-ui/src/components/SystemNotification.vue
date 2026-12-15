@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ElAlert, ElSkeleton } from 'element-plus'
 
 withDefaults(defineProps<{ message?: string; title?: string; tone?: 'success' | 'warning' | 'info' | 'error'; loading?: boolean; error?: string; dismissible?: boolean; disabled?: boolean; disabledReason?: string }>(), { tone: 'info', loading: false, dismissible: true, disabled: false })
 const emit = defineEmits<{ dismiss: [] }>()

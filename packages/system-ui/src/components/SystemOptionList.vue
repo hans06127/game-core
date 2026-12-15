@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ElSkeleton } from 'element-plus'
 import type { SystemUiOption } from '../system-contract'
 
 withDefaults(defineProps<{ options: readonly SystemUiOption[]; selectedKey?: string; loading?: boolean; error?: string; emptyText?: string; cancelLabel?: string }>(), { loading: false, emptyText: '沒有可選項目', cancelLabel: '取消' })

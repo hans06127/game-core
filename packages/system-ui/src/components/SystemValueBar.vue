@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { ElProgress, ElSkeleton } from 'element-plus'
 
 const props = withDefaults(defineProps<{ label: string; value?: number; max?: number; loading?: boolean; error?: string; disabled?: boolean; disabledReason?: string }>(), { value: 0, max: 100, loading: false, disabled: false })
 const percentage = computed(() => props.max > 0 ? Math.max(0, Math.min(100, Math.round(props.value / props.max * 100))) : 0)

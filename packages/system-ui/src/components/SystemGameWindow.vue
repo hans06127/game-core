@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ElSkeleton } from 'element-plus'
 
 withDefaults(defineProps<{ title: string; loading?: boolean; error?: string; disabled?: boolean; disabledReason?: string }>(), { loading: false, disabled: false })
 const emit = defineEmits<{ close: [] }>()

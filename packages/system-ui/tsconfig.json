@@ -4,5 +4,5 @@
     "strict": true, "declaration": true, "skipLibCheck": true,
     "lib": ["ES2022", "DOM"], "types": ["vite/client", "node"]
   },
-  "include": ["src/**/*.ts", "src/**/*.vue", "demo/**/*.ts", "demo/**/*.vue", "vite.config.ts", "vite.demo.config.ts"]
+  "include": ["src/**/*.ts", "src/**/*.vue", "demo/**/*.ts", "demo/**/*.vue", "vite.config.ts", "vite.demo.config.ts", "auto-imports.d.ts", "components.d.ts", "demo/auto-imports.d.ts", "demo/components.d.ts"]
 }

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ElSkeleton } from 'element-plus'
 import type { SystemUiOption } from '../system-contract'
 
 withDefaults(defineProps<{ tabs: readonly SystemUiOption[]; selectedKey?: string; loading?: boolean; error?: string }>(), { loading: false })

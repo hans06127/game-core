@@ -1,8 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { SystemGameWindow, SystemTabs, SystemOptionList, SystemConfirmDialog, SystemValueBar, SystemNotification, SystemDialogue } from '../src/index'
 import type { SystemUiOption } from '../src/index'
-import SystemOfficerSample from './SystemOfficerSample.vue'
 
 type State = 'empty' | 'loading' | 'ready' | 'disabled' | 'error'
 const state = ref<State>('ready')

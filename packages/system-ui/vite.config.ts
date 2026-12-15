@@ -1,10 +1,23 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import AutoImport from 'unplugin-auto-import/vite'
+import Components from 'unplugin-vue-components/vite'
+import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 import { resolve } from 'node:path'
 import { readFileSync } from 'node:fs'
 
 export default defineConfig({
-  plugins: [vue(), {
+  plugins: [vue(), AutoImport({
+    imports: ['vue'],
+    include: [/\.vue$/, /\.vue\?vue/],
+    dts: resolve(import.meta.dirname, 'auto-imports.d.ts')
+  }), Components({
+    dirs: [resolve(import.meta.dirname, 'src/components')],
+    extensions: ['vue'],
+    deep: false,
+    resolvers: [ElementPlusResolver()],
+    dts: resolve(import.meta.dirname, 'components.d.ts')
+  }), {
     name: 'system-ui-external-font',
     enforce: 'post',
     generateBundle: { order: 'post', handler(_, bundle) {

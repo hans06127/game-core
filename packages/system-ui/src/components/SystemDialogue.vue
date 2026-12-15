@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { ElSkeleton } from 'element-plus'
 import type { SystemUiOption } from '../system-contract'
 
 withDefaults(defineProps<{ speaker?: string; text?: string; choices?: readonly SystemUiOption[]; loading?: boolean; error?: string; canContinue?: boolean; disabledReason?: string; showContinue?: boolean; showCancel?: boolean }>(), { loading: false, canContinue: true, showContinue: true, showCancel: true, choices: () => [] })

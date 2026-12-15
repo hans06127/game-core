@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { SystemGameWindow, SystemTabs, SystemValueBar } from '../src/index'
 import type { SystemUiOption } from '../src/system-contract'
 
 defineProps<{ name: string; level: number; hp: number; mp: number; stats: { label: string; value: number }[] }>()
