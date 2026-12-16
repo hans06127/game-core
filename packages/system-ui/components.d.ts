@@ -26,6 +26,7 @@ declare module 'vue' {
     SystemNotification: typeof import('./src/components/SystemNotification.vue')['default']
     SystemOfficerInfoPanel: typeof import('./src/components/SystemOfficerInfoPanel.vue')['default']
     SystemOptionList: typeof import('./src/components/SystemOptionList.vue')['default']
+    SystemOrientationHint: typeof import('./src/components/SystemOrientationHint.vue')['default']
     SystemQuantityInput: typeof import('./src/components/SystemQuantityInput.vue')['default']
     SystemSelectableList: typeof import('./src/components/SystemSelectableList.vue')['default']
     SystemSelectableTable: typeof import('./src/components/SystemSelectableTable.vue')['default']

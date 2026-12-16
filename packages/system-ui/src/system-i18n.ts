@@ -43,6 +43,7 @@ export type SystemMessageKey =
   | 'system.notification.error'
   | 'system.notification.prompt'
   | 'system.notification.title'
+  | 'system.orientation.landscapeHint'
   | 'system.status.empty'
   | 'system.status.emptyData'
   | 'system.status.emptyItems'

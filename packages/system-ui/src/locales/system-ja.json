@@ -44,6 +44,9 @@
       "prompt": "メッセージ",
       "title": "通知"
     },
+    "orientation": {
+      "landscapeHint": "横向きでのプレイをおすすめします。縦向きでも操作できます。"
+    },
     "status": {
       "empty": "空",
       "emptyData": "データがありません",

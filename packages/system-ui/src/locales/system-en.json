@@ -44,6 +44,9 @@
       "prompt": "Message",
       "title": "Notice"
     },
+    "orientation": {
+      "landscapeHint": "Landscape play is recommended. Portrait controls remain available."
+    },
     "status": {
       "empty": "Empty",
       "emptyData": "No data",

@@ -44,6 +44,9 @@
       "prompt": "提示",
       "title": "通知"
     },
+    "orientation": {
+      "landscapeHint": "建议横屏游玩；竖屏仍可操作。"
+    },
     "status": {
       "empty": "空",
       "emptyData": "没有数据",

@@ -35,6 +35,27 @@
   box-shadow: 1px 1px 0 var(--system-shadow), inset 1px 1px 0 var(--system-highlight);
   overflow-wrap: anywhere;
 }
+.system-orientation-hint {
+  display: none;
+  position: fixed;
+  z-index: 8;
+  top: calc(env(safe-area-inset-top) + 8px);
+  left: 50%;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  padding: 6px 12px;
+  transform: translateX(-50%);
+  border: 1px solid var(--system-orientation-hint-border, var(--system-border));
+  border-radius: 999px;
+  background: var(--system-orientation-hint-background, var(--system-surface));
+  color: var(--system-orientation-hint-text, var(--system-text));
+  font: 13px/1.4 var(--system-font);
+  text-align: center;
+  pointer-events: none;
+}
+@media (any-pointer: coarse) and (orientation: portrait) and (max-width: 480px) {
+  .system-orientation-hint { display: block; }
+}
 .system-game-window__header {
   display: flex;
   align-items: center;

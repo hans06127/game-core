@@ -44,6 +44,9 @@
       "prompt": "提示",
       "title": "通知"
     },
+    "orientation": {
+      "landscapeHint": "建議橫向遊玩；直向仍可操作。"
+    },
     "status": {
       "empty": "空白",
       "emptyData": "沒有資料",
