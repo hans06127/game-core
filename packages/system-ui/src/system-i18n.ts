@@ -3,7 +3,13 @@ import zhCN from './locales/system-zh-cn.json'
 import ja from './locales/system-ja.json'
 import en from './locales/system-en.json'
 
+/**
+ * Core 共用介面的翻譯入口。元件透過 systemText 依指定語言取字；
+ * 詞條由 Core 字典擁有，缺少翻譯時回退至繁體中文
+ */
+/** 描述 Core 元件目前支援的語言代碼 */
 export type SystemLanguage = 'zh-TW' | 'zh-CN' | 'ja' | 'en'
+/** 限定 Core 對外提供的翻譯 key，避免呼叫端引用不存在的詞條 */
 export type SystemMessageKey =
   | 'system.action.accept'
   | 'system.action.back'
@@ -52,15 +58,22 @@ export type SystemMessageKey =
   | 'system.status.unavailable'
   | 'system.status.collapseSidebar'
 
+/** 每種語言都必須提供完整的 Core 對外詞條 */
 type SystemDictionary = Record<SystemMessageKey, string>
 type DictionaryNode = string | { [key: string]: DictionaryNode }
 
-function flatten(node: DictionaryNode, prefix = '', result: Record<string, string> = {}): Record<string, string> {
+/** 將巢狀 JSON 詞條展開為以點分隔 key 索引的字典 */
+function flatten(
+  node: DictionaryNode,
+  prefix = '',
+  result: Record<string, string> = {},
+): Record<string, string> {
   if (typeof node === 'string') {
     result[prefix] = node
     return result
   }
-  for (const [part, value] of Object.entries(node)) flatten(value, prefix ? `${prefix}.${part}` : part, result)
+  for (const [part, value] of Object.entries(node))
+    flatten(value, prefix ? `${prefix}.${part}` : part, result)
   return result
 }
 
@@ -68,10 +81,13 @@ const dictionaries: Record<SystemLanguage, SystemDictionary> = {
   'zh-TW': flatten(zhTW) as SystemDictionary,
   'zh-CN': flatten(zhCN) as SystemDictionary,
   ja: flatten(ja) as SystemDictionary,
-  en: flatten(en) as SystemDictionary
+  en: flatten(en) as SystemDictionary,
 }
 
-/** Read Core-owned UI wording. Missing localized entries fall back to Traditional Chinese. */
+/**
+ * 依 Core 元件傳入的語言與 key 取得共用介面文字。
+ * 缺少所選語言詞條時使用繁體中文；若 key 也不存在，回傳 key 供呼叫端辨識
+ */
 export function systemText(language: SystemLanguage, key: SystemMessageKey): string {
   return dictionaries[language][key] || dictionaries['zh-TW'][key] || key
 }
