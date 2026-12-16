@@ -22,4 +22,5 @@ export { default as SystemItemDetails } from './components/SystemItemDetails.vue
 export type { SystemItemDetailsData, SystemItemGroup, SystemItemLevelEffect } from './components/SystemItemDetails.vue'
 export { default as SystemOfficerInfoPanel } from './components/SystemOfficerInfoPanel.vue'
 export * from './system-contract'
+export * from './system-i18n'
 import './system-theme.css'

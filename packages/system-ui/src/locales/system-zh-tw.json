@@ -1,0 +1,64 @@
+{
+  "system": {
+    "action": {
+      "accept": "確定",
+      "back": "返回",
+      "cancel": "取消",
+      "close": "關閉",
+      "confirm": "確認",
+      "continue": "繼續",
+      "gridView": "格狀",
+      "load": "載入",
+      "menu": "選單",
+      "save": "儲存",
+      "settings": "設定",
+      "switchToLoad": "切換到讀取",
+      "switchToSave": "切換到儲存"
+    },
+    "accessibility": {
+      "decreaseQuantity": "減少{label}",
+      "dismissNotification": "點擊關閉通知",
+      "increaseQuantity": "增加{label}",
+      "viewLevelEffects": "Lv {level}，查看各等級效果"
+    },
+    "dialogue": {
+      "title": "對話",
+      "noText": "沒有對話"
+    },
+    "error": {
+      "invalidCommand": "命令格式錯誤"
+    },
+    "label": {
+      "applicableTargets": "適用對象",
+      "details": "詳情",
+      "language": "語言",
+      "levelEffects": "各等級效果",
+      "listView": "列表",
+      "none": "無",
+      "quantity": "數量",
+      "viewMode": "顯示模式"
+    },
+    "notification": {
+      "empty": "沒有通知",
+      "error": "錯誤",
+      "prompt": "提示",
+      "title": "通知"
+    },
+    "status": {
+      "empty": "空白",
+      "emptyData": "沒有資料",
+      "emptyItems": "沒有項目",
+      "emptyOptions": "沒有可選項目",
+      "emptyTabs": "沒有分頁",
+      "loading": "載入中…",
+      "missingImage": "缺圖",
+      "noContent": "沒有內容",
+      "notLoadedYet": "畫面尚未載入",
+      "operationFailed": "操作未完成",
+      "screenUpdated": "畫面已更新",
+      "showSidebar": "顯示側欄",
+      "unavailable": "目前無法使用",
+      "collapseSidebar": "收合側欄"
+    }
+  }
+}

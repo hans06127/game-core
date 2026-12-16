@@ -1,0 +1,64 @@
+{
+  "system": {
+    "action": {
+      "accept": "決定",
+      "back": "戻る",
+      "cancel": "キャンセル",
+      "close": "閉じる",
+      "confirm": "確認",
+      "continue": "続ける",
+      "gridView": "グリッド",
+      "load": "ロード",
+      "menu": "メニュー",
+      "save": "セーブ",
+      "settings": "設定",
+      "switchToLoad": "ロードに切り替え",
+      "switchToSave": "セーブに切り替え"
+    },
+    "accessibility": {
+      "decreaseQuantity": "{label}を減らす",
+      "dismissNotification": "クリックして通知を閉じる",
+      "increaseQuantity": "{label}を増やす",
+      "viewLevelEffects": "Lv {level}、各レベルの効果を見る"
+    },
+    "dialogue": {
+      "title": "会話",
+      "noText": "会話はありません"
+    },
+    "error": {
+      "invalidCommand": "コマンド形式が正しくありません"
+    },
+    "label": {
+      "applicableTargets": "対象",
+      "details": "詳細",
+      "language": "言語",
+      "levelEffects": "各レベルの効果",
+      "listView": "リスト",
+      "none": "なし",
+      "quantity": "数量",
+      "viewMode": "表示モード"
+    },
+    "notification": {
+      "empty": "通知はありません",
+      "error": "エラー",
+      "prompt": "メッセージ",
+      "title": "通知"
+    },
+    "status": {
+      "empty": "空",
+      "emptyData": "データがありません",
+      "emptyItems": "項目がありません",
+      "emptyOptions": "選択肢がありません",
+      "emptyTabs": "タブがありません",
+      "loading": "読み込み中…",
+      "missingImage": "画像なし",
+      "noContent": "内容がありません",
+      "notLoadedYet": "画面はまだ読み込まれていません",
+      "operationFailed": "操作を完了できませんでした",
+      "screenUpdated": "画面が更新されました",
+      "showSidebar": "サイドバーを表示",
+      "unavailable": "現在利用できません",
+      "collapseSidebar": "サイドバーを折りたたむ"
+    }
+  }
+}

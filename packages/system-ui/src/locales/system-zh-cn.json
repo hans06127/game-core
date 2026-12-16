@@ -1,0 +1,64 @@
+{
+  "system": {
+    "action": {
+      "accept": "确定",
+      "back": "返回",
+      "cancel": "取消",
+      "close": "关闭",
+      "confirm": "确认",
+      "continue": "继续",
+      "gridView": "网格",
+      "load": "读取",
+      "menu": "菜单",
+      "save": "保存",
+      "settings": "设置",
+      "switchToLoad": "切换到读取",
+      "switchToSave": "切换到保存"
+    },
+    "accessibility": {
+      "decreaseQuantity": "减少{label}",
+      "dismissNotification": "点击关闭通知",
+      "increaseQuantity": "增加{label}",
+      "viewLevelEffects": "Lv {level}，查看各等级效果"
+    },
+    "dialogue": {
+      "title": "对话",
+      "noText": "没有对话"
+    },
+    "error": {
+      "invalidCommand": "命令格式错误"
+    },
+    "label": {
+      "applicableTargets": "适用对象",
+      "details": "详情",
+      "language": "语言",
+      "levelEffects": "各等级效果",
+      "listView": "列表",
+      "none": "无",
+      "quantity": "数量",
+      "viewMode": "显示模式"
+    },
+    "notification": {
+      "empty": "没有通知",
+      "error": "错误",
+      "prompt": "提示",
+      "title": "通知"
+    },
+    "status": {
+      "empty": "空",
+      "emptyData": "没有数据",
+      "emptyItems": "没有项目",
+      "emptyOptions": "没有可选项目",
+      "emptyTabs": "没有分页",
+      "loading": "加载中…",
+      "missingImage": "缺图",
+      "noContent": "没有内容",
+      "notLoadedYet": "画面尚未加载",
+      "operationFailed": "操作未完成",
+      "screenUpdated": "画面已更新",
+      "showSidebar": "显示侧栏",
+      "unavailable": "目前无法使用",
+      "collapseSidebar": "收起侧栏"
+    }
+  }
+}

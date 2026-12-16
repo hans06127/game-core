@@ -1,6 +1,10 @@
 <script setup lang="ts">
 
-withDefaults(defineProps<{ open: boolean; title: string; message?: string; loading?: boolean; error?: string; confirmDisabled?: boolean; disabledReason?: string; confirmLabel?: string; cancelLabel?: string }>(), { loading: false, confirmDisabled: false, confirmLabel: '確認', cancelLabel: '取消' })
+import { systemText, type SystemLanguage } from '../system-i18n'
+
+const props = withDefaults(defineProps<{ open: boolean; title: string; message?: string; loading?: boolean; error?: string; confirmDisabled?: boolean; disabledReason?: string; confirmLabel?: string; cancelLabel?: string; language?: SystemLanguage }>(), { loading: false, confirmDisabled: false, language: 'zh-TW' })
+const confirmText = computed(() => props.confirmLabel ?? systemText(props.language, 'system.action.accept'))
+const cancelText = computed(() => props.cancelLabel ?? systemText(props.language, 'system.action.cancel'))
 const emit = defineEmits<{ confirm: []; cancel: [] }>()
 let opener: HTMLElement | null = null
 function onOpen() { opener = document.activeElement instanceof HTMLElement ? document.activeElement : null }
@@ -14,8 +18,8 @@ function onClosed() { opener?.focus(); opener = null }
     <p v-if="confirmDisabled && disabledReason">{{ disabledReason }}</p>
     <slot />
     <template #footer>
-      <ElButton @click="emit('cancel')">{{ cancelLabel }}</ElButton>
-      <ElButton type="primary" :loading="loading" :disabled="confirmDisabled" :title="disabledReason" @click="emit('confirm')">{{ confirmLabel }}</ElButton>
+      <ElButton @click="emit('cancel')">{{ cancelText }}</ElButton>
+      <ElButton type="primary" :loading="loading" :disabled="confirmDisabled" :title="disabledReason" @click="emit('confirm')">{{ confirmText }}</ElButton>
     </template>
   </ElDialog>
 </template>

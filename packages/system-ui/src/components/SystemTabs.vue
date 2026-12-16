@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import type { SystemUiOption } from '../system-contract'
+import { systemText, type SystemLanguage } from '../system-i18n'
 
-withDefaults(defineProps<{ tabs: readonly SystemUiOption[]; selectedKey?: string; loading?: boolean; error?: string }>(), { loading: false })
+const props = withDefaults(defineProps<{ tabs: readonly SystemUiOption[]; selectedKey?: string; loading?: boolean; error?: string; language?: SystemLanguage }>(), { loading: false, language: 'zh-TW' })
 const emit = defineEmits<{ select: [key: string] }>()
+const emptyText = computed(() => systemText(props.language, 'system.status.emptyTabs'))
 function onKeydown(event: KeyboardEvent) {
   if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return
   const buttons = Array.from((event.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)'))
@@ -16,15 +18,15 @@ function onKeydown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <div class="system-tabs" :aria-busy="loading">
-    <p v-if="error" role="alert">{{ error }}</p>
-    <ElSkeleton v-else-if="loading" :rows="1" animated />
-    <template v-else-if="tabs.length">
+  <div class="system-tabs" :aria-busy="props.loading">
+    <p v-if="props.error" role="alert">{{ props.error }}</p>
+    <ElSkeleton v-else-if="props.loading" :rows="1" animated />
+    <template v-else-if="props.tabs.length">
       <div class="system-tabs__list" role="tablist" @keydown="onKeydown">
-        <button v-for="tab in tabs" :key="tab.key" class="system-tabs__tab" type="button" role="tab" :aria-selected="selectedKey === tab.key" :disabled="!tab.available" :title="tab.available ? undefined : tab.disabledReason" @click="emit('select', tab.key)">{{ tab.label }}<span v-if="!tab.available && tab.disabledReason" class="system-tabs__reason">（{{ tab.disabledReason }}）</span></button>
+        <button v-for="tab in props.tabs" :key="tab.key" class="system-tabs__tab" type="button" role="tab" :aria-selected="props.selectedKey === tab.key" :disabled="!tab.available" :title="tab.available ? undefined : tab.disabledReason" @click="emit('select', tab.key)">{{ tab.label }}<span v-if="!tab.available && tab.disabledReason" class="system-tabs__reason">（{{ tab.disabledReason }}）</span></button>
       </div>
-      <div class="system-tabs__panel" role="tabpanel"><slot :selected-key="selectedKey" /></div>
+      <div class="system-tabs__panel" role="tabpanel"><slot :selected-key="props.selectedKey" /></div>
     </template>
-    <p v-else class="system-tabs__empty">沒有分頁</p>
+    <p v-else class="system-tabs__empty">{{ emptyText }}</p>
   </div>
 </template>

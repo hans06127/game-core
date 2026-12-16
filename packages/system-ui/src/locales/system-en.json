@@ -1,0 +1,64 @@
+{
+  "system": {
+    "action": {
+      "accept": "OK",
+      "back": "Back",
+      "cancel": "Cancel",
+      "close": "Close",
+      "confirm": "Confirm",
+      "continue": "Continue",
+      "gridView": "Grid",
+      "load": "Load",
+      "menu": "Menu",
+      "save": "Save",
+      "settings": "Settings",
+      "switchToLoad": "Switch to Load",
+      "switchToSave": "Switch to Save"
+    },
+    "accessibility": {
+      "decreaseQuantity": "Decrease {label}",
+      "dismissNotification": "Dismiss notification",
+      "increaseQuantity": "Increase {label}",
+      "viewLevelEffects": "Lv {level}, view effects at each level"
+    },
+    "dialogue": {
+      "title": "Dialogue",
+      "noText": "No dialogue"
+    },
+    "error": {
+      "invalidCommand": "Invalid command format"
+    },
+    "label": {
+      "applicableTargets": "Applicable targets",
+      "details": "Details",
+      "language": "Language",
+      "levelEffects": "Effects by level",
+      "listView": "List",
+      "none": "None",
+      "quantity": "Quantity",
+      "viewMode": "View mode"
+    },
+    "notification": {
+      "empty": "No notifications",
+      "error": "Error",
+      "prompt": "Message",
+      "title": "Notice"
+    },
+    "status": {
+      "empty": "Empty",
+      "emptyData": "No data",
+      "emptyItems": "No items",
+      "emptyOptions": "No options available",
+      "emptyTabs": "No tabs",
+      "loading": "Loading…",
+      "missingImage": "No image",
+      "noContent": "No content",
+      "notLoadedYet": "The screen has not loaded yet",
+      "operationFailed": "The operation did not complete",
+      "screenUpdated": "The screen has been updated",
+      "showSidebar": "Show sidebar",
+      "unavailable": "Currently unavailable",
+      "collapseSidebar": "Collapse sidebar"
+    }
+  }
+}
