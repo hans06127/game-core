@@ -1,5 +1,7 @@
 # Core 開發規範
 
+Vue、TypeScript 與 CSS 的跨專案共通撰寫準則見 [`CODING_STYLE.md`](CODING_STYLE.md)。Core 與使用 Core 的主專案都遵守該文件；各主專案可另補本身的工具、目錄與產品例外。
+
 ## Core／主專案命名前綴
 
 2026-12-11 使用者決定：Core 相關使用 `system` 前綴，主專案使用 `app` 前綴。後續 Vue UI 的新增與遷移依下表命名；Core 共用元件與主專案功能接線元件都必須能從名稱辨識歸屬。
@@ -17,6 +19,10 @@
 - CSS element 與 modifier 沿用所屬 block，例如 `.system-game-window__title`、`.system-game-window--active`；不在同一元件內另起無前綴的自有 block。
 - 此處規範 Vue UI 與配套命名；props／emits 欄位、區域變數、第三方 API、既有 Rust／WASM 匯出、遊戲資料 ID、來源檔名與素材路徑不因本規則自動改名。
 - 既有歷史程式在本次文件維護中保持原樣；後續實際遷移或重新命名時，需同步更新 import、template 引用與樣式。這項命名決定不表示恢復舊 Temp／TypeScript 遊戲引擎的開發。
+
+## 完成後分支整理
+
+- 主專案或 Core 的任務完成 `finish`，且該 Repo 的任務提交已推送雲端、本機 `main` 與遠端 `main` 同步後，可切回當前環境的主要分支（家裡 `codex/home`、公司 `codex/company`），再移除已完成的任務分支。刪除前須確認環境主要分支已包含該任務提交，並保全工作樹中的既有修改；若任務分支仍有未整合提交、未保存修改或被其他 worktree 使用，先保留分支。環境主要分支不在此清理範圍。
 
 ## 審查重點
 
