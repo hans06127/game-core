@@ -67,13 +67,18 @@ function width(value: number, max: number) {
   min-height: var(--system-vitals-row-height, 24px);
 }
 .system-vitals__row img,
-.system-vitals__fallback {
+.system-vitals__row--exp .system-vitals__fallback {
   display: grid;
   place-items: center;
   width: var(--system-vitals-icon-size, 20px);
   height: var(--system-vitals-icon-size, 20px);
   object-fit: contain;
   image-rendering: pixelated;
+}
+.system-vitals__fallback {
+  overflow: hidden;
+  font: 700 10px/1 system-ui, sans-serif;
+  white-space: nowrap;
 }
 .system-vitals__meter {
   position: relative;

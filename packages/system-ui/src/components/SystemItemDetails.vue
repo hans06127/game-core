@@ -174,13 +174,15 @@ const noneLabel = computed(() => systemText(props.language, 'system.label.none')
         >
           {{ props.item.description }}
         </p>
-        <button
-          type="button"
-          class="system-item-details__close"
-          @click="emit('close')"
-        >
-          {{ closeLabel }}
-        </button>
+        <footer class="system-item-details__footer">
+          <button
+            type="button"
+            class="system-item-details__close"
+            @click="emit('close')"
+          >
+            {{ closeLabel }}
+          </button>
+        </footer>
       </div></SystemGameWindow
     ></SystemModalWindow
   >
@@ -312,8 +314,11 @@ const noneLabel = computed(() => systemText(props.language, 'system.label.none')
   padding: 10px;
   white-space: pre-wrap;
 }
+.system-item-details__footer {
+  display: flex;
+  justify-content: flex-end;
+}
 .system-item-details__close {
-  justify-self: end;
   min-width: 80px;
 }
 </style>
