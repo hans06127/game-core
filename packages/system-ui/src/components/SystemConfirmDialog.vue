@@ -13,59 +13,179 @@ const props = withDefaults(
     confirmLabel?: string
     cancelLabel?: string
     language?: SystemLanguage
+    size?: 'small' | 'medium'
+    footerOffset?: string
+    fallbackFocusSelector?: string
   }>(),
-  { loading: false, confirmDisabled: false, language: 'zh-TW' },
+  { loading: false, confirmDisabled: false, language: 'zh-TW', size: 'small' },
 )
-/** 取得確認按鈕文字 */
+const emit = defineEmits<{ confirm: []; cancel: [] }>()
 const confirmText = computed(
-  () => props.confirmLabel ?? systemText(props.language, 'system.action.accept'),
+  () => props.confirmLabel ?? systemText(props.language, 'system.action.confirm'),
 )
-/** 取得取消按鈕文字 */
 const cancelText = computed(
   () => props.cancelLabel ?? systemText(props.language, 'system.action.cancel'),
 )
-const emit = defineEmits<{ confirm: []; cancel: [] }>()
-let opener: HTMLElement | null = null
-/** 記錄對話框開啟前的焦點元素，供關閉後還原 */
-function onOpen() {
-  opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+const confirming = ref(false)
+
+/** 同一開啟週期只送出一次確認，避免連點重複提交 */
+function confirm() {
+  if (confirming.value || props.loading || props.confirmDisabled) return
+  confirming.value = true
+  emit('confirm')
 }
-/** 對話框關閉後將焦點還給原觸發元素 */
-function onClosed() {
-  opener?.focus()
-  opener = null
+/** 將所有關閉途徑轉成取消事件 */
+function cancel() {
+  if (!props.loading) emit('cancel')
 }
+watch(
+  () => props.open,
+  (open) => {
+    if (!open) confirming.value = false
+  },
+)
+watch(
+  () => props.error,
+  (error) => {
+    if (error) confirming.value = false
+  },
+)
 </script>
 
 <template>
-  <ElDialog
-    :model-value="open"
-    :title="title"
+  <SystemModalWindow
+    v-if="open"
     class="system-confirm-dialog"
-    width="min(90vw, 20rem)"
-    @open="onOpen"
-    @closed="onClosed"
-    @close="emit('cancel')"
+    :class="`system-confirm-dialog--${size}`"
+    :label="title"
+    :size="size"
+    :footer-offset="footerOffset"
+    :fallback-focus-selector="fallbackFocusSelector"
+    close-on-backdrop
+    screen
+    @close="cancel"
   >
-    <p v-if="message">{{ message }}</p>
-    <p
-      v-if="error"
-      role="alert"
+    <SystemGameWindow
+      class="system-confirm-dialog__window"
+      :title="title"
+      :language="language"
+      :disabled="loading"
+      @close="cancel"
     >
-      {{ error }}
-    </p>
-    <p v-if="confirmDisabled && disabledReason">{{ disabledReason }}</p>
-    <slot />
-    <template #footer>
-      <ElButton @click="emit('cancel')">{{ cancelText }}</ElButton>
-      <ElButton
-        type="primary"
-        :loading="loading"
-        :disabled="confirmDisabled"
-        :title="disabledReason"
-        @click="emit('confirm')"
-        >{{ confirmText }}</ElButton
-      >
-    </template>
-  </ElDialog>
+      <div class="system-confirm-dialog__layout">
+        <div class="system-confirm-dialog__scroll">
+          <p
+            v-if="message"
+            class="system-confirm-dialog__message"
+          >
+            {{ message }}
+          </p>
+          <p
+            v-if="error"
+            class="system-confirm-dialog__error"
+            role="alert"
+          >
+            {{ error }}
+          </p>
+          <p
+            v-if="confirmDisabled && disabledReason"
+            class="system-confirm-dialog__reason"
+          >
+            {{ disabledReason }}
+          </p>
+          <slot />
+        </div>
+        <div
+          v-if="$slots.summary"
+          class="system-confirm-dialog__summary"
+        >
+          <slot name="summary" />
+        </div>
+        <footer class="system-confirm-dialog__actions">
+          <button
+            class="system-confirm-dialog__confirm"
+            type="button"
+            :disabled="loading || confirmDisabled || confirming"
+            :title="confirmDisabled ? disabledReason : undefined"
+            @click="confirm"
+          >
+            {{ confirmText }}
+          </button>
+          <button
+            class="system-confirm-dialog__cancel"
+            type="button"
+            :disabled="loading"
+            @click="cancel"
+          >
+            {{ cancelText }}
+          </button>
+        </footer>
+      </div>
+    </SystemGameWindow>
+  </SystemModalWindow>
 </template>
+
+<style>
+.system-confirm-dialog.system-modal-window {
+  --system-modal-content-width: min(400px, calc(100vw - 24px));
+  --system-modal-content-height: calc(100dvh - var(--system-modal-footer-offset, 0px) - 12px);
+}
+.system-confirm-dialog.system-modal-window--medium {
+  --system-modal-content-width: min(560px, calc(100vw - 24px));
+}
+.system-confirm-dialog.system-modal-window--screen > .system-modal-window__content {
+  overflow: hidden;
+}
+.system-confirm-dialog__window {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: var(--system-modal-content-height);
+}
+.system-confirm-dialog__window > .system-game-window__body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0;
+}
+.system-confirm-dialog__layout {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  width: 100%;
+}
+.system-confirm-dialog__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px;
+}
+.system-confirm-dialog__message {
+  margin: 0;
+}
+.system-confirm-dialog__error,
+.system-confirm-dialog__reason {
+  margin: 8px 0 0;
+  color: var(--system-error);
+}
+.system-confirm-dialog__summary {
+  flex: none;
+  margin: 0 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--system-border);
+}
+.system-confirm-dialog__actions {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--system-border);
+}
+.system-confirm-dialog__actions button {
+  min-width: 96px;
+  min-height: 44px;
+}
+</style>

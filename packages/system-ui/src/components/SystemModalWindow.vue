@@ -6,6 +6,7 @@ const props = withDefaults(
     size?: 'small' | 'medium' | 'large'
     footerOffset?: string
     fallbackFocusSelector?: string
+    closeOnBackdrop?: boolean
   }>(),
   { screen: false, size: 'medium', footerOffset: '0px' },
 )
@@ -26,6 +27,22 @@ function focusable() {
 function onCancel(event: Event) {
   event.preventDefault()
   emit('close')
+}
+/** 僅在啟用遮罩取消且點擊發生於視窗外時要求關閉 */
+function onClick(event: MouseEvent) {
+  if (!props.closeOnBackdrop || event.target !== dialog.value || !dialog.value) return
+  if (props.screen) {
+    emit('close')
+    return
+  }
+  const rect = dialog.value.getBoundingClientRect()
+  if (
+    event.clientX < rect.left ||
+    event.clientX > rect.right ||
+    event.clientY < rect.top ||
+    event.clientY > rect.bottom
+  )
+    emit('close')
 }
 /** 處理目前元件的鍵盤操作與焦點移動 */
 function onKeydown(event: KeyboardEvent) {
@@ -89,7 +106,7 @@ onBeforeUnmount(() => {
     tabindex="-1"
     @cancel="onCancel"
     @keydown="onKeydown"
-    @click.stop
+    @click.stop="onClick"
     @pointerdown.stop
   >
     <div class="system-modal-window__content"><slot /></div>
