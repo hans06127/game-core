@@ -14,6 +14,8 @@ export interface SystemSelectableTableRow {
   cells: Readonly<Record<string, string | number | null | undefined>>
   available?: boolean
   disabledReason?: string
+  /** 只套用在這一列的 class，供主專案標示分類 */
+  rowClass?: string
 }
 const props = withDefaults(
   defineProps<{
@@ -51,6 +53,7 @@ const emit = defineEmits<{ select: [key: string | number] }>()
         <tr
           v-for="row in props.rows"
           :key="row.key"
+          :class="row.rowClass"
           :tabindex="row.available === false ? -1 : 0"
           :aria-disabled="row.available === false"
           :aria-label="row.label"
@@ -71,7 +74,12 @@ const emit = defineEmits<{ select: [key: string | number] }>()
                 aria-hidden="true"
               /><strong>{{ row.label }}</strong></template
             >
-            <template v-else>{{ row.cells[column.key] ?? '—' }}</template>
+            <slot
+              v-else
+              :name="`cell-${column.key}`"
+              :row="row"
+              >{{ row.cells[column.key] ?? '—' }}</slot
+            >
           </td>
         </tr>
         <tr v-if="!props.rows.length">

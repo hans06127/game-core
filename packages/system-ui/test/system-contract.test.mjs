@@ -51,6 +51,17 @@ test('accepted, rejected, stale commands preserve Rust authority and stable keys
   assert.equal(rust.state, 'beta')
 })
 
+test('selectable rows can opt in to per-row marking without changing other rows', () => {
+  const read = (name) => readFileSync(resolve(import.meta.dirname, `../src/components/${name}.vue`), 'utf8')
+  const table = read('SystemSelectableTable'), list = read('SystemSelectableList')
+  for (const source of [table, list]) assert.match(source, /rowClass\?: string/)
+  assert.match(table, /:class="row\.rowClass"/)
+  assert.match(table, /:name="`cell-\$\{column\.key\}`"[\s\S]*?row\.cells\[column\.key\] \?\? '—'/)
+  assert.match(list, /:class="\[props\.rowClass, row\.rowClass\]"/)
+  assert.match(list, /tag\?: string/)
+  assert.match(list, /v-if="row\.tag"/)
+})
+
 test('shared presentation controls are publicly exported with System names', () => {
   const source = readFileSync(resolve(import.meta.dirname, '../src/index.ts'), 'utf8')
   for (const name of ['SystemModalWindow', 'SystemVitals', 'SystemLevelBadge', 'SystemSelectableList', 'SystemItemDetails', 'SystemOfficerInfoPanel', 'SystemQuantityInput', 'SystemValueComparison', 'SystemStatusBadge', 'SystemImage']) assert.match(source, new RegExp(`export \\{ default as ${name} \\}`))

@@ -11,6 +11,10 @@ export interface SystemSelectableRow {
   count?: number
   available?: boolean
   disabledReason?: string
+  /** 只套用在這一項的 class，供主專案標示分類 */
+  rowClass?: string
+  /** 顯示在項目上的分類文字 */
+  tag?: string
 }
 const props = withDefaults(
   defineProps<{
@@ -99,11 +103,16 @@ const missingImageLabel = computed(() => systemText(props.language, 'system.stat
         :key="row.key"
         type="button"
         class="system-selectable-list__row"
-        :class="props.rowClass"
+        :class="[props.rowClass, row.rowClass]"
         :disabled="row.available === false || (props.readonly && !props.detailOnly)"
         :title="row.available === false ? row.disabledReason : undefined"
         @click="emit('select', row.key)"
       >
+        <span
+          v-if="row.tag"
+          class="system-selectable-list__tag"
+          >{{ row.tag }}</span
+        >
         <img
           v-if="row.image"
           :src="row.image"
@@ -197,6 +206,10 @@ const missingImageLabel = computed(() => systemText(props.language, 'system.stat
   height: 34px;
   object-fit: contain;
   image-rendering: pixelated;
+}
+.system-selectable-list__tag {
+  flex: none;
+  white-space: nowrap;
 }
 .system-selectable-list__copy {
   display: grid;
